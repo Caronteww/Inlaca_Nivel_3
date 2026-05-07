@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Organigrama Corporativo Inlaca</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #fafafa; overflow: hidden; }
+    
+    #header {
+      width: 100%; height: 70px; background: #0d1251;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 30px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      position: absolute; top: 0; left: 0; z-index: 10;
+      border-bottom: 4px solid #e31e24; box-sizing: border-box;
+    }
+    #header .logo-container { height: 55px; display: flex; align-items: center; }
+    #header .logo-container img { height: 100%; width: auto; }
+    #header h2 { margin: 0; color: white; font-weight: 600; font-size: 22px; text-transform: uppercase; letter-spacing: 1.5px; }
+
+    .node rect { fill: #0d1251; rx: 4; transition: all 0.3s; cursor: pointer; }
+    .node:hover rect { fill: #1a237e; filter: brightness(1.2); }
+    .node.node--collapsed rect { stroke: #ffcc00; stroke-width: 3px; }
+    
+    .node.node--staff rect { fill: #ffffff !important; stroke: #0d1251; stroke-width: 2px; }
+    .node.node--staff text { fill: #0d1251 !important; font-weight: 700; }
+
+    .node text { fill: white; text-anchor: middle; font-weight: 500; pointer-events: none; font-size: 10px; }
+    
+    .link { fill: none; stroke: #ccc; stroke-width: 1.5px; transition: all 0.3s; }
+    .link.link--staff { stroke: #0d1251; stroke-dasharray: 4,4; }
+    
+    svg { width: 100vw; height: 100vh; cursor: grab; display: block; }
+    
+    .controls {
+      position: absolute; top: 90px; left: 20px; z-index: 11;
+      background: rgba(255, 255, 255, 0.95); padding: 15px; border-radius: 8px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1); display: flex; flex-direction: column; gap: 10px;
+      border: 1px solid #ddd;
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; max-width: 250px; }
+    button {
+      padding: 8px 12px; cursor: pointer; border: 1px solid #0d1251;
+      background: white; color: #0d1251; border-radius: 4px; font-size: 11px; font-weight: 600; transition: 0.3s;
+    }
+    button:hover { background: #0d1251; color: white; }
+    .btn-primary { background: #0d1251; color: white; }
+  </style>
+</head>
+<body>
+
+<div id="header">
+  <div class="logo-container">
+    <img src="https://www.image2url.com/r2/default/images/1776436684388-0eeadaa4-bc59-4938-902d-394a779754ea.png" alt="Logo Inlaca">
+  </div>
+  <h2>Esquema Organizacional</h2>
+</div>
+
+<div class="controls">
+  <div class="btn-group">
+    <button onclick="filterLevel(1)">Nivel 1</button>
+    <button onclick="filterLevel(2)">Nivel 2</button>
+    <button onclick="filterLevel(3)">Nivel 3</button>
+    <button onclick="expandAll()" class="btn-primary">Ver Todo</button>
+  </div>
+  <button onclick="resetZoom()">Re-centrar Organigrama</button>
+</div>
+
+<svg id="chart"></svg>
+
+<script>
+const treeData = {
+  name: "Presidencia",
+  children: [
+    { name: "Auditoría Interna", isStaffBranch: true },
+    {
+      name: "Dirección General",
+      children: [
+        { name: "Gerencia de Proyectos Industriales", isStaffBranch: true },
+        { name: "Tecnología de la Información y Comunicación", isStaffBranch: true },
+        {
+          name: "Dirección Comercial",
+          children: [
+            { name: "Cadena de Suministros"},
+            { name: "Mercadeo"} ,
+            { name: "Operaciones Comerciales y Logística"} ,
+            { name: "Proyectos Comerciales e Inteligencia de Negocios"} ,
+            { name: "Trade Marketing"} ,
+            { name: "Ventas"}
+          ]
+        },
+        {
+          name: "Dirección Contabilidad y Finanzas",
+          children: [
+            {
+              name: "Gerencia Contabilidad y Finanzas",
+              children: [
+                { name: "Jefe de Contabilidad"},
+                { name: "Coordinación de Tributos"},
+                { name: "Coordinación de Tesorería"},
+                { name: "Coordinación de Cuentas por Cobrar"},
+                { name: "Especialista Financiero"},
+                { name: "Especialista Control de Gestión y Costos"}
+              ]
+            }
+          ]
+        },
+        {
+          name: "Dirección Jurídica",
+          children: [
+            { name: "Admin Licencias e Impuestos"},
+            { name: "Tramites Servicios y Solvencias"},
+            { name: "Mercantil Civil y Laboral"},
+            { name: "Penal SAP y Cobranzas"}
+          ]
+        },
+        {
+          name: "Dirección Recursos Humanos",
+          children: [
+            { name: "Seguridad Patrimonial"},
+            {
+              name: "Coordinación Recursos Humanos",
+              children: [
+                { name: "Compensación y Nómina"},
+                { name: "Capacitación"},
+                { name: "Bienestar y Relaciones Laborales"},
+                { name: "Higiene y Seguridad Industrial"}
+              ]
+            }
+          ]
+        },
+        {
+          name: "Dirección de Operaciones Planta Chivacoa",
+          children: [
+            { name: "Coordinación Calidad"},
+            { name: "Coordinación de Servicio Técnico"},
+            { name: "Coordinación de Producción"}
+          ]
+        },
+        {
+          name: "Dirección de Operaciones Planta Valencia",
+          children: [
+            { name: "Coordinación Calidad"},
+            { name: "Coordinación de Servicio Técnico"},
+            { name: "Coordinación de Producción"}
+          ]
+        }
+      ]
+    }
+  ]
+};
+
+const nodeW = 165, nodeH = 50, colWidth = 220, vGap = 130, listY = 60, staffXOffset = 100;
+
+const svg = d3.select("#chart");
+const container = svg.append("g");
+const zoom = d3.zoom().on("zoom", (e) => container.attr("transform", e.transform));
+svg.call(zoom);
+
+let root = d3.hierarchy(treeData);
+
+function isInStaffBranch(d) {
+  let current = d;
+  while (current) {
+    if (current.data.isStaffBranch) return true;
+    current = current.parent;
+  }
+  return false;
+}
+
+function getBranchWidth(d) {
+  if (isInStaffBranch(d) && d.depth === 1) return 0;
+  if (!d.children || d.children.length === 0) return colWidth;
+  let maxIndent = 0;
+  const findMaxIndent = (node, current) => {
+    if (node.children) { node.children.forEach(c => findMaxIndent(c, current + 35)); }
+    maxIndent = Math.max(maxIndent, current);
+  };
+  findMaxIndent(d, 0);
+  return colWidth + maxIndent;
+}
+
+function positionVertical(node, currentY) {
+  node.y = currentY;
+  let nextY = currentY + listY;
+  if (node.children) {
+    node.children.forEach(child => {
+      if (!child.data.isStaffBranch) {
+          nextY = positionVertical(child, nextY);
+      }
+    });
+  }
+  return nextY;
+}
+
+function wrapText(text, width) {
+  text.each(function() {
+    var text = d3.select(this),
+        words = text.text().split(/\s+/).reverse(),
+        word, line = [], lineNumber = 0, lineHeight = 1.1,
+        y = text.attr("y"), x = text.attr("x"),
+        dy = parseFloat(text.attr("dy") || 0),
+        tspan = text.text(null).append("tspan").attr("x", x).attr("y", y).attr("dy", dy + "em");
+    while (word = words.pop()) {
+      line.push(word);
+      tspan.text(line.join(" "));
+      if (tspan.node().getComputedTextLength() > width) {
+        line.pop(); tspan.text(line.join(" "));
+        line = [word];
+        tspan = text.append("tspan").attr("x", x).attr("y", y).attr("dy", ++lineNumber * lineHeight + dy + "em").text(word);
+      }
+    }
+    const offset = (nodeH - ((lineNumber + 1) * 11)) / 2 + 8;
+    text.attr("transform", `translate(0, ${offset})`);
+  });
+}
+
+function update() {
+  const nodes = root.descendants();
+  const links = root.links();
+
+  nodes.forEach(d => {
+    if (d.depth === 0) d.x = 0;
+    else if (d.data.isStaffBranch) {
+      d.x = d.parent.x + nodeW + staffXOffset;
+    }
+    else if (d.depth === 1) d.x = 0;
+    else if (d.depth === 2) {
+      const sibs = (d.parent.children || []).filter(s => !s.data.isStaffBranch);
+      const idx = sibs.indexOf(d);
+      let leftOffset = 0;
+      for (let i = 0; i < idx; i++) leftOffset += getBranchWidth(sibs[i]);
+      const totalWidthAtLevel = sibs.reduce((acc, curr) => acc + getBranchWidth(curr), 0);
+      d.x = leftOffset - (totalWidthAtLevel / 2) + (getBranchWidth(d) / 2) - (nodeW / 2);
+    }
+    else {
+      let indent = 35;
+      if (d.parent && d.parent.data.name === "Gerencia Contabilidad y Finanzas") {
+          if (d.data.name !== "Jefe de Contabilidad") {
+              indent = 70; 
+          }
+      }
+      d.x = d.parent.x + indent;
+    }
+  });
+
+  root.y = 0;
+  const dirGeneral = root.children.find(c => c.data.name === "Dirección General");
+  
+  if(root.children) {
+      let staffPresCount = 0;
+      root.children.forEach(c => {
+          if(c.data.isStaffBranch) {
+              c.y = root.y + (staffPresCount * (nodeH + 20)) - 45;
+              staffPresCount++;
+          }
+      });
+  }
+  
+  if(dirGeneral) {
+    dirGeneral.y = vGap;
+    let staffDirCount = 0;
+    if (dirGeneral.children) {
+      dirGeneral.children.forEach(child => {
+        if (child.data.isStaffBranch) {
+            child.y = dirGeneral.y + (staffDirCount * (nodeH + 15)) - 45;
+            staffDirCount++;
+        } else {
+            positionVertical(child, dirGeneral.y + vGap);
+        }
+      });
+    }
+  }
+
+  const link = container.selectAll(".link").data(links, d => d.target.id || (d.target.id = Math.random()));
+  link.exit().remove();
+  
+  link.enter().append("path")
+    .merge(link)
+    .attr("class", d => isInStaffBranch(d.target) ? "link link--staff" : "link")
+    .transition().duration(450)
+    .attr("d", d => {
+      // AJUSTE DE LÍNEAS STAFF (CENTRADAS AL NODO PADRE)
+      if (isInStaffBranch(d.target)) {
+        const startX = d.source.x + nodeW;
+        const startY = d.source.y + nodeH / 2; // PUNTO EXACTAMENTE CENTRADO EN LA VERTICAL
+        const endX = d.target.x;
+        const endY = d.target.y + nodeH / 2;
+        const breakX = startX + (staffXOffset / 2);
+        return `M${startX},${startY} H${breakX} V${endY} H${endX}`;
+      }
+      // AJUSTE DE LÍNEAS PRINCIPALES
+      const sX = d.source.x + nodeW / 2, sY = d.source.y + nodeH;
+      const tX = d.target.x, tY = d.target.y + nodeH / 2;
+      
+      if (d.target.depth >= 3) return `M${d.source.x + 15},${d.source.y + nodeH} V${tY} H${tX}`;
+      
+      return `M${sX},${sY}V${sY+(d.target.y-sY)/2}H${d.target.x+nodeW/2}V${d.target.y}`;
+    });
+
+  const node = container.selectAll(".node").data(nodes, d => d.id || (d.id = Math.random()));
+  node.exit().remove();
+  
+  const nodeEnter = node.enter().append("g")
+    .attr("transform", d => `translate(${d.parent ? d.parent.x : d.x},${d.parent ? d.parent.y : d.y})`)
+    .on("click", (e, d) => {
+      if (d.children) { d._children = d.children; d.children = null; }
+      else { d.children = d._children; d._children = null; }
+      update();
+    });
+  
+  nodeEnter.append("rect").attr("width", nodeW).attr("height", nodeH);
+  nodeEnter.append("text").attr("x", nodeW/2).attr("y", 0).attr("dy", "0");
+
+  const nodeUpdate = nodeEnter.merge(node);
+  nodeUpdate.attr("class", d => {
+    let cls = isInStaffBranch(d) ? "node node--staff" : "node";
+    if (d._children) cls += " node--collapsed";
+    return cls;
+  }).transition().duration(450).attr("transform", d => `translate(${d.x},${d.y})`);
+
+  nodeUpdate.select("text").text(d => d.data.name).call(wrapText, nodeW - 15);
+}
+
+function filterLevel(l) {
+  const process = (d) => {
+    if (d.depth < l) {
+      if (d._children) { d.children = d._children; d._children = null; }
+      if (d.children) d.children.forEach(process);
+    } else {
+      if (l === 3) {
+        if (d._children) { d.children = d._children; d._children = null; }
+        if (d.children) d.children.forEach(c => {
+           if (c._children) { c.children = c._children; c._children = null; }
+        });
+      } else {
+        if (d.children) { d._children = d.children; d.children = null; }
+      }
+    }
+  };
+  process(root);
+  update();
+  setTimeout(resetZoom, 500);
+}
+
+function expandAll() {
+  const exp = (d) => {
+    if (d._children) { d.children = d._children; d._children = null; }
+    if (d.children) d.children.forEach(exp);
+  };
+  exp(root);
+  update();
+}
+
+function resetZoom() {
+  const scale = Math.min(window.innerWidth / 1200, 0.7);
+  svg.transition().duration(800).call(
+    zoom.transform,
+    d3.zoomIdentity.translate(window.innerWidth/2 - 100, 80).scale(scale)
+  );
+}
+
+update();
+resetZoom();
+window.addEventListener('resize', resetZoom);
+</script>
+</body>
+</html>
